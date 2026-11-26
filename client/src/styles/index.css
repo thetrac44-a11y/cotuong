@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Noto Serif", Georgia, "Times New Roman", serif;
+  --font-xiangqi: "Noto Serif TC", "Songti SC", "PMingLiU", "Times New Roman", serif;
+
+  /* Warm Chinese Chess Hall Palette */
+  --color-paper: #f3ebdd;
+  --color-parchment: #e9ddc7;
+  --color-parchment-soft: #efe6d5;
+  --color-board: #d9b276;
+  --color-board-line: #76583a;
+  --color-ink: #302820;
+  --color-ink-muted: #756654;
+  --color-cinnabar: #b83a2f;
+  --color-bronze: #a67c3d;
+  --color-sage: #3d7a5a;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    overflow-x: clip;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #efe6d5;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #cbb99b;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b19c7b;
+  }
+}
+
+/* Matte aged warm timber Xiangqi board synced with boxwood/ivory pieces (less saturated, natural matte wood) */
+.xiangqi-board-wood {
+  background-color: #cfb078;
+  background-image: linear-gradient(170deg, #d7ba84 0%, #cfb078 52%, #c6a46a 100%);
+  box-shadow: inset 0 0 0 1px rgba(94, 66, 39, 0.32);
+}
+
+/* Matte handcrafted walnut wooden rim around the physical chess board (zero glow) */
+.xiangqi-board-rim {
+  background: linear-gradient(165deg, #745535 0%, #5c4126 54%, #47311b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 229, 197, 0.14),
+    0 18px 42px rgba(10, 8, 6, 0.48),
+    0 4px 12px rgba(10, 8, 6, 0.30);
+}
+
+/* ============================================================================
+   Physical Xiangqi Piece Animations (GPU-composited transform & opacity only)
+   ============================================================================ */
+
+/* 1. Selection lift: smoothly raise piece -5px and scale 1.05 until moved or deselected */
+.xiangqi-piece-lift {
+  transform: translate(0px, 0px) scale(1);
+  transform-origin: 0px 0px;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.xiangqi-piece-lift--selected {
+  transform: translate(0px, -5px) scale(1.05);
+}
+
+/* Soft ground shadow resting on the wooden surface underneath a lifted piece */
+.xiangqi-piece-shadow {
+  opacity: 0;
+  transform: translate(0px, 1px) scale(0.94);
+  transform-origin: 0px 0px;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out;
+  will-change: transform, opacity;
+}
+
+.xiangqi-piece-shadow--selected {
+  opacity: 0.38;
+  transform: translate(1.2px, 5px) scale(1.04);
+}
+
+/* 2. Physical 3-stage piece movement (~420ms):
+      Step 1 (0–18%): Lift to -12px, scale 1.06
+      Step 2 (18–74%): Smooth ease-in-out elevated glide from origin to destination
+      Step 3 (74–100%): Gentle lower onto board with restrained wooden landing settle */
+@keyframes xiangqi-piece-flight {
+  0% {
+    transform: translate(var(--move-dx, 0px), calc(var(--move-dy, 0px) + var(--start-lift, 0px)))
+      scale(var(--start-scale, 1));
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  18% {
+    transform: translate(var(--move-dx, 0px), calc(var(--move-dy, 0px) - 12px)) scale(1.06);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  }
+  74% {
+    transform: translate(0px, -12px) scale(1.06);
+    animation-timing-function: cubic-bezier(0.55, 0.06, 0.68, 0.2);
+  }
+  88% {
+    transform: translate(0px, 0.8px) scale(0.994);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  94% {
+    transform: translate(0px, -1.8px) scale(1.008);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.xiangqi-piece-flight {
+  transform-origin: 0px 0px;
+  animation: xiangqi-piece-flight 420ms linear forwards;
+  will-change: transform;
+}
+
+/* Synchronized table-plane shadow traveling directly beneath the airborne piece */
+@keyframes xiangqi-shadow-flight {
+  0% {
+    opacity: var(--start-shadow-opacity, 0);
+    transform: translate(
+        calc(var(--move-dx, 0px) + var(--start-shadow-x, 0px)),
+        calc(var(--move-dy, 0px) + var(--start-shadow-y, 1px))
+      )
+      scale(var(--start-shadow-scale, 0.94));
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  18% {
+    opacity: 0.48;
+    transform: translate(calc(var(--move-dx, 0px) + 2.5px), calc(var(--move-dy, 0px) + 9px))
+      scale(1.12);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  }
+  74% {
+    opacity: 0.48;
+    transform: translate(2.5px, 9px) scale(1.12);
+    animation-timing-function: cubic-bezier(0.55, 0.06, 0.68, 0.2);
+  }
+  88% {
+    opacity: 0.14;
+    transform: translate(0px, 1.5px) scale(0.96);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  94% {
+    opacity: 0.2;
+    transform: translate(0.5px, 2.5px) scale(1);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0px, 1px) scale(0.94);
+  }
+}
+
+.xiangqi-shadow-flight {
+  transform-origin: 0px 0px;
+  animation: xiangqi-shadow-flight 420ms linear forwards;
+  will-change: transform, opacity;
+}
+
+/* 3. Captured piece exit: briefly holds while attacker approaches, then shrinks & fades cleanly */
+@keyframes xiangqi-piece-capture {
+  0%,
+  42% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0px, 2px) scale(0.68);
+  }
+}
+
+.xiangqi-piece-capture {
+  transform-origin: 0px 0px;
+  animation: xiangqi-piece-capture 360ms linear forwards;
+  will-change: transform, opacity;
+}
+
+/* 4. Brief subtle antique-gold destination landing highlight */
+@keyframes xiangqi-landing-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  26% {
+    opacity: 0.92;
+    transform: scale(1.03);
+    animation-timing-function: ease-out;
+  }
+  58% {
+    opacity: 0.72;
+    transform: scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
+
+.xiangqi-landing-glow {
+  transform-origin: 0px 0px;
+  opacity: 0;
+  animation: xiangqi-landing-glow 920ms linear 160ms forwards;
+  will-change: transform, opacity;
+}
+
+/* 5. Respect prefers-reduced-motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  .xiangqi-piece-lift,
+  .xiangqi-piece-shadow {
+    transition-duration: 0.01ms !important;
+  }
+
+  .xiangqi-piece-flight,
+  .xiangqi-shadow-flight,
+  .xiangqi-piece-capture {
+    animation: none !important;
+  }
+
+  .xiangqi-landing-glow {
+    animation: none !important;
+    opacity: 0.65;
+  }
+}

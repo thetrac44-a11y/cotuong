@@ -1,0 +1,16 @@
+{
+  "name": "xiangqi-social",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=client run dev",
+    "build": "npm --workspace=client run build",
+    "preview": "npm --workspace=client run preview",
+    "typecheck": "npm --workspace=@xiangqi-social/xiangqi-engine run typecheck && npm --workspace=client run typecheck",
+    "test": "npm --workspace=@xiangqi-social/xiangqi-engine run test && npm --workspace=client run test"
+  }
+}
