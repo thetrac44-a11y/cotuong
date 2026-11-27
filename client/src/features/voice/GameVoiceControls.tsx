@@ -52,7 +52,7 @@ export function GameVoiceControls({ layout }: GameVoiceControlsProps) {
 
   if (layout === 'compact') {
     return (
-      <div className="w-full max-w-[200px] space-y-2">
+      <div className="w-full space-y-2">
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#CFC2B2]">
           <span className={`h-2 w-2 rounded-full ${dotClass}`} />
           <span>{statusLabel}</span>
@@ -109,13 +109,13 @@ export function GameVoiceControls({ layout }: GameVoiceControlsProps) {
         <span>{statusLabel}</span>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="grid grid-cols-2 gap-2 w-full max-w-[380px]">
         <button
           type="button"
           onClick={cycleMicState}
           aria-pressed={isMicActive}
           className={[
-            'min-h-11 rounded-lg px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap',
+            'min-h-11 rounded-lg px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap',
             isMicActive
               ? 'bg-[#1D2B24]/85 border-[#4EBF89]/40 text-[#D8F3E5]'
               : 'bg-[#1B1815]/80 border-[#A67C3D]/25 text-[#E5D9CA]',
@@ -134,7 +134,7 @@ export function GameVoiceControls({ layout }: GameVoiceControlsProps) {
           onClick={() => setOpponentMuted((prev) => !prev)}
           aria-pressed={opponentMuted}
           className={[
-            'min-h-11 rounded-lg px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap',
+            'min-h-11 rounded-lg px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap',
             opponentMuted
               ? 'bg-[#2C2119]/85 border-[#C99B52]/45 text-[#F0D295]'
               : 'bg-[#1B1815]/80 border-[#A67C3D]/25 text-[#D5C8B8]',

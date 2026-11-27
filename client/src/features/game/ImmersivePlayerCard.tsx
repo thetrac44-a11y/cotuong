@@ -28,7 +28,7 @@ export function ImmersivePlayerCard({
 
   if (layout === 'bar') {
     return (
-      <div className="w-full max-w-[460px] md:max-w-[560px] mx-auto flex items-center justify-between gap-3 px-1">
+      <div className="w-full max-w-[460px] md:max-w-[592px] mx-auto flex items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-3 min-w-0">
           {/* Framed game portrait */}
           <div className="relative shrink-0">

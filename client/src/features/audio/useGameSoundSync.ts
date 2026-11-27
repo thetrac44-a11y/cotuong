@@ -3,16 +3,13 @@ import type { GameState, PieceColor } from '../game/types';
 import {
   createInitialSoundSyncTracker,
   planGameStateSounds,
+  planInteractionSound,
+  type BoardInteractionOutcome,
   type SoundSyncTracker,
 } from './soundEventPlanner';
 import { soundManager, type SoundManager } from './SoundManager';
 
-export type BoardInteractionOutcome =
-  | 'selected'
-  | 'deselected'
-  | 'moved'
-  | 'invalid'
-  | 'ignored';
+export type { BoardInteractionOutcome } from './soundEventPlanner';
 
 interface UseGameSoundSyncOptions {
   gameState: GameState;
@@ -118,11 +115,11 @@ export function useGameSoundSync({
   const handleInteractionOutcome = useCallback(
     (outcome: BoardInteractionOutcome) => {
       manager.unlock();
-      if (outcome === 'selected') {
+      const planned = planInteractionSound(outcome);
+      if (planned === 'select') {
         manager.playSelect();
-      } else if (outcome === 'invalid') {
-        manager.playInvalidMove();
       }
+      // M2.5: invalid moves intentionally trigger NO animation and NO sound
     },
     [manager]
   );

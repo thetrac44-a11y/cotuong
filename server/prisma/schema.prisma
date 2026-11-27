@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Foundational user account and profile model (M3A / DEC-11 & DEC-12).
+/// Case-insensitive uniqueness on LOWER(email) and LOWER(username), plus
+/// avatar_preset CHECK constraint, are enforced via custom SQL in migrations.
+model User {
+  id           String         @id @default(uuid()) @db.Uuid
+  username     String         @db.VarChar(20)
+  displayName  String         @map("display_name") @db.VarChar(30)
+  email        String         @db.VarChar(255)
+  passwordHash String         @map("password_hash") @db.VarChar(255)
+  avatarPreset String         @default("red_general") @map("avatar_preset") @db.VarChar(32)
+  avatarUrl    String?        @map("avatar_url") @db.Text
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  stats         PlayerStats?
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+/// Hashed refresh tokens supporting atomic family rotation, reuse detection, and logout revocation (DEC-06 / M3B.2).
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  familyId          String    @map("family_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "refresh_tokens_user_id_idx")
+  @@index([familyId], map: "refresh_tokens_family_id_idx")
+  @@map("refresh_tokens")
+}
+
+/// Ranked player statistics initialized alongside each user account (DEC-09).
+model PlayerStats {
+  id         String @id @default(uuid()) @db.Uuid
+  userId     String @unique @map("user_id") @db.Uuid
+  elo        Int    @default(1000)
+  wins       Int    @default(0)
+  losses     Int    @default(0)
+  draws      Int    @default(0)
+  totalGames Int    @default(0) @map("total_games")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("player_stats")
+}

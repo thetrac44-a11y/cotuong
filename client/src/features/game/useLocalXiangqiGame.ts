@@ -1,32 +1,43 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
-  agreeDraw,
-  applyMove,
-  coordsEqual,
-  createInitialGameState,
   getLegalMovesForSquare,
   getPieceAt,
   getPlacedPieces,
-  isGameOver,
-  resignGame,
   type Coord,
-  type GameState,
+  type PieceColor,
 } from '@xiangqi-social/xiangqi-engine';
-
 import type { BoardInteractionOutcome } from '../audio';
+import {
+  acceptPendingDrawOffer,
+  cancelResignConfirmation,
+  confirmResignation,
+  createInitialLocalGameControlState,
+  declinePendingDrawOffer,
+  handleSquareSelection,
+  isMatchFinished,
+  openResignConfirmation,
+  requestDrawOffer,
+  resetLocalGameControlState,
+  type LocalActionResult,
+  type LocalGameControlState,
+} from './gameRoomState';
 
 /**
- * Thin React state controller wrapping the pure @xiangqi-social/xiangqi-engine.
+ * Thin React state controller wrapping the pure `@xiangqi-social/xiangqi-engine`
+ * and local match action state machine (`gameRoomState.ts`).
  * Keeps all chess rule validation outside UI components.
  */
 export function useLocalXiangqiGame() {
-  const [gameState, setGameState] = useState<GameState>(() => createInitialGameState());
-  const [selectedCoord, setSelectedCoord] = useState<Coord | null>(null);
+  const [controlState, setControlState] = useState<LocalGameControlState>(() =>
+    createInitialLocalGameControlState()
+  );
+
+  const { gameState, selectedCoord, pendingDrawOfferBy, pendingResignBy } = controlState;
 
   const pieces = useMemo(() => getPlacedPieces(gameState.board), [gameState.board]);
 
   const legalMoves = useMemo(() => {
-    if (!selectedCoord || isGameOver(gameState.status)) return [];
+    if (!selectedCoord || isMatchFinished(gameState.status)) return [];
     const piece = getPieceAt(gameState.board, selectedCoord.row, selectedCoord.col);
     if (!piece || piece.color !== gameState.currentPlayer) return [];
     return getLegalMovesForSquare(gameState.board, selectedCoord);
@@ -34,80 +45,89 @@ export function useLocalXiangqiGame() {
 
   const selectSquare = useCallback(
     (coord: Coord): BoardInteractionOutcome => {
-      if (isGameOver(gameState.status)) return 'ignored';
-
-      const clickedPiece = getPieceAt(gameState.board, coord.row, coord.col);
-
-      // If a piece is already selected:
-      if (selectedCoord) {
-        // Clicking the same piece deselects it cleanly
-        if (coordsEqual(selectedCoord, coord)) {
-          setSelectedCoord(null);
-          return 'deselected';
-        }
-
-        // Clicking a legal destination executes the move
-        const isLegalDestination = legalMoves.some((m) => coordsEqual(m, coord));
-        if (isLegalDestination) {
-          const result = applyMove(gameState, selectedCoord, coord);
-          if (result.ok) {
-            setGameState(result.state);
-            setSelectedCoord(null);
-            return 'moved';
-          }
-          return 'invalid';
-        }
-
-        // Clicking another friendly piece switches selection immediately
-        if (clickedPiece && clickedPiece.color === gameState.currentPlayer) {
-          setSelectedCoord(coord);
-          return 'selected';
-        }
-
-        // Clicking any invalid square clears selection without moving
-        setSelectedCoord(null);
-        return 'invalid';
+      const { state: next, outcome } = handleSquareSelection(controlState, coord);
+      if (next !== controlState) {
+        setControlState(next);
       }
-
-      // No piece selected yet: allow selecting only current player's pieces
-      if (clickedPiece && clickedPiece.color === gameState.currentPlayer) {
-        setSelectedCoord(coord);
-        return 'selected';
-      }
-
-      // Clicking opponent's piece out of turn reports invalid interaction
-      if (clickedPiece && clickedPiece.color !== gameState.currentPlayer) {
-        return 'invalid';
-      }
-
-      return 'ignored';
+      return outcome;
     },
-    [gameState, legalMoves, selectedCoord]
+    [controlState]
   );
 
   const resetGame = useCallback(() => {
-    setGameState(createInitialGameState());
-    setSelectedCoord(null);
+    setControlState(resetLocalGameControlState());
   }, []);
 
-  const resignCurrentTurn = useCallback(() => {
-    setGameState((prev) => resignGame(prev, prev.currentPlayer));
-    setSelectedCoord(null);
+  const requestResign = useCallback(
+    (color?: PieceColor): LocalActionResult => {
+      const result = openResignConfirmation(controlState, color);
+      if (result.ok) {
+        setControlState(result.state);
+      }
+      return result;
+    },
+    [controlState]
+  );
+
+  const cancelResign = useCallback(() => {
+    setControlState((prev) => cancelResignConfirmation(prev));
   }, []);
 
-  const acceptLocalDraw = useCallback(() => {
-    setGameState((prev) => agreeDraw(prev));
-    setSelectedCoord(null);
-  }, []);
+  const confirmResign = useCallback((): LocalActionResult => {
+    const result = confirmResignation(controlState);
+    if (result.ok) {
+      setControlState(result.state);
+    }
+    return result;
+  }, [controlState]);
+
+  const offerDraw = useCallback(
+    (color?: PieceColor): LocalActionResult => {
+      const result = requestDrawOffer(controlState, color);
+      if (result.ok) {
+        setControlState(result.state);
+      }
+      return result;
+    },
+    [controlState]
+  );
+
+  const acceptDraw = useCallback(
+    (acceptingColor: PieceColor): LocalActionResult => {
+      const result = acceptPendingDrawOffer(controlState, acceptingColor);
+      if (result.ok) {
+        setControlState(result.state);
+      }
+      return result;
+    },
+    [controlState]
+  );
+
+  const declineDraw = useCallback(
+    (decliningColor: PieceColor): LocalActionResult => {
+      const result = declinePendingDrawOffer(controlState, decliningColor);
+      if (result.ok) {
+        setControlState(result.state);
+      }
+      return result;
+    },
+    [controlState]
+  );
 
   return {
     gameState,
     pieces,
     selectedCoord,
     legalMoves,
+    pendingDrawOfferBy,
+    pendingResignBy,
     selectSquare,
     resetGame,
-    resignCurrentTurn,
-    acceptLocalDraw,
+    requestResign,
+    cancelResign,
+    confirmResign,
+    offerDraw,
+    acceptDraw,
+    declineDraw,
   };
 }

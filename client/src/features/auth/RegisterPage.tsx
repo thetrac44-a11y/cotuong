@@ -1,44 +1,50 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CONFIG_DEFAULTS } from '@xiangqi-social/shared';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { StateNotice } from '../../components/ui/StateNotice';
-
-interface RegisterErrors {
-  username?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-}
+import { useAuth } from './AuthContext';
+import { submitRegisterForm } from './authFormControllers';
+import type { RegisterFieldErrors } from './authValidation';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const { isSubmitting, register, clearError } = useAuth();
+
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [errors, setErrors] = useState<RegisterErrors>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [registeredUsername, setRegisteredUsername] = useState<string | null>(null);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextErrors: RegisterErrors = {};
+    setFormError(null);
+    setFieldErrors({});
+    setRegisteredUsername(null);
+    clearError();
 
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username.trim())) {
-      nextErrors.username = 'Username dài 3–20 ký tự, chỉ gồm chữ, số và dấu gạch dưới (_).';
-    }
-    if (!email.trim() || !email.includes('@')) {
-      nextErrors.email = 'Vui lòng nhập địa chỉ email hợp lệ.';
-    }
-    if (password.length < 8) {
-      nextErrors.password = 'Mật khẩu cần tối thiểu 8 ký tự.';
-    }
-    if (confirmPassword !== password || !confirmPassword) {
-      nextErrors.confirmPassword = 'Mật khẩu xác nhận chưa trùng khớp.';
+    const outcome = await submitRegisterForm({
+      username,
+      email,
+      password,
+      confirmPassword,
+      isBusy: isSubmitting,
+      onRegister: register,
+    });
+
+    if (outcome.ok) {
+      setRegisteredUsername(outcome.registeredUsername ?? username.trim());
+      setPassword('');
+      setConfirmPassword('');
+      return;
     }
 
-    setErrors(nextErrors);
-    setSubmitted(Object.keys(nextErrors).length === 0);
+    setFieldErrors(outcome.fieldErrors);
+    setFormError(outcome.formError);
   };
 
   return (
@@ -54,62 +60,114 @@ export function RegisterPage() {
           Đăng ký kỳ thủ
         </h1>
         <p className="text-sm text-[#756654]">
-          Khởi đầu với 1000 Elo và tham gia bàn cờ cùng cộng đồng.
+          Khởi đầu với {CONFIG_DEFAULTS.INITIAL_ELO} Elo và tham gia bàn cờ cùng cộng đồng.
         </p>
       </div>
 
-      {submitted && (
+      {formError && (
+        <StateNotice tone="error" title="Đăng ký chưa thành công" description={formError} />
+      )}
+
+      {registeredUsername && (
         <StateNotice
           tone="success"
-          title="Đăng ký mô phỏng thành công"
-          description="Dữ liệu hợp lệ. Lưu tài khoản thật sẽ triển khai ở milestone backend."
+          title="Đăng ký tài khoản thành công"
+          description={`Tài khoản @${registeredUsername} đã sẵn sàng. Vui lòng đăng nhập để bắt đầu phiên của bạn.`}
           action={
-            <Button size="sm" onClick={() => navigate('/lobby')}>
-              Đến Sảnh chơi
+            <Button size="sm" onClick={() => navigate('/login')}>
+              Đăng nhập ngay
             </Button>
           }
         />
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
         <Input
+          id="register-username"
           label="Tên tài khoản (Username)"
+          type="text"
           placeholder="vd: kythu_viet2026"
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          error={errors.username}
-          helperText="3–20 ký tự, không dấu, cho phép dấu gạch dưới (_)."
+          onChange={(e) => {
+            setUsername(e.target.value);
+            if (fieldErrors.username) {
+              setFieldErrors((prev) => ({ ...prev, username: undefined }));
+            }
+          }}
+          error={fieldErrors.username}
+          helperText="3–20 ký tự, không dấu, chỉ gồm chữ cái, số và dấu gạch dưới (_)."
+          autoComplete="username"
+          maxLength={CONFIG_DEFAULTS.USERNAME_MAX_LENGTH}
+          disabled={isSubmitting}
+          required
         />
 
         <Input
+          id="register-email"
           label="Email"
           type="email"
           placeholder="vi-du@xiangqisocial.vn"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldErrors.email) {
+              setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }
+          }}
+          error={fieldErrors.email}
+          autoComplete="email"
+          maxLength={255}
+          disabled={isSubmitting}
+          required
         />
 
         <Input
+          id="register-password"
           label="Mật khẩu"
           type="password"
-          placeholder="Tối thiểu 8 ký tự"
+          placeholder="8–128 ký tự"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (fieldErrors.password) {
+              setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            }
+          }}
+          error={fieldErrors.password}
+          helperText="8–128 ký tự (không tự động cắt khoảng trắng)."
+          autoComplete="new-password"
+          maxLength={CONFIG_DEFAULTS.PASSWORD_MAX_LENGTH}
+          disabled={isSubmitting}
+          required
         />
 
         <Input
+          id="register-confirm-password"
           label="Xác nhận mật khẩu"
           type="password"
           placeholder="Nhập lại mật khẩu"
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          error={errors.confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            if (fieldErrors.confirmPassword) {
+              setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+            }
+          }}
+          error={fieldErrors.confirmPassword}
+          autoComplete="new-password"
+          maxLength={CONFIG_DEFAULTS.PASSWORD_MAX_LENGTH}
+          disabled={isSubmitting}
+          required
         />
 
-        <Button type="submit" fullWidth size="lg">
-          Tạo tài khoản
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
+          {isSubmitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
         </Button>
       </form>
 

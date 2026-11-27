@@ -4,13 +4,24 @@
   "private": true,
   "workspaces": [
     "packages/*",
+    "server",
     "client"
   ],
   "scripts": {
+    "build:packages": "npm --workspace=@xiangqi-social/xiangqi-engine run build && npm --workspace=@xiangqi-social/shared run build",
+    "build": "npm run build:packages && npm --workspace=server run build && npm --workspace=client run build",
     "dev": "npm --workspace=client run dev",
-    "build": "npm --workspace=client run build",
+    "dev:client": "npm --workspace=client run dev",
+    "dev:server": "npm run build:packages && npm --workspace=server run dev",
+    "start:server": "npm --workspace=server run start",
     "preview": "npm --workspace=client run preview",
-    "typecheck": "npm --workspace=@xiangqi-social/xiangqi-engine run typecheck && npm --workspace=client run typecheck",
-    "test": "npm --workspace=@xiangqi-social/xiangqi-engine run test && npm --workspace=client run test"
+    "typecheck": "npm run build:packages && npm --workspace=@xiangqi-social/xiangqi-engine run typecheck && npm --workspace=@xiangqi-social/shared run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "test": "npm run build:packages && npm --workspace=@xiangqi-social/xiangqi-engine run test && npm --workspace=@xiangqi-social/shared run test && npm --workspace=server run test && npm --workspace=client run test",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:generate": "npm --workspace=server run db:generate",
+    "db:migrate": "npm --workspace=server run db:migrate",
+    "db:migrate:deploy": "npm --workspace=server run db:migrate:deploy",
+    "db:reset": "npm --workspace=server run db:reset"
   }
 }

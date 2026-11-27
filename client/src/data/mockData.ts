@@ -27,12 +27,6 @@ export interface MockMatchHistoryItem {
   playedAt: string;
 }
 
-export interface MockMoveEntry {
-  turn: number;
-  redMove: string;
-  blackMove?: string;
-}
-
 export interface MockPresetAvatar {
   code: string;
   label: string;
@@ -78,17 +72,6 @@ export const MOCK_OPPONENT: MockPlayer = {
   memberSince: '03/06/2026',
   online: true,
 };
-
-export const MOCK_MOVE_HISTORY: MockMoveEntry[] = [
-  { turn: 1, redMove: 'P2-5', blackMove: 'M8.7' },
-  { turn: 2, redMove: 'M2.3', blackMove: 'X9-8' },
-  { turn: 3, redMove: 'X1-2', blackMove: 'P8-9' },
-  { turn: 4, redMove: 'B7.1', blackMove: 'B7.1' },
-  { turn: 5, redMove: 'M8.7', blackMove: 'M2.3' },
-  { turn: 6, redMove: 'P8-6', blackMove: 'S4.5' },
-  { turn: 7, redMove: 'X9-8', blackMove: 'T3.5' },
-  { turn: 8, redMove: 'X2.6' },
-];
 
 export const MOCK_MATCH_HISTORY: MockMatchHistoryItem[] = [
   {

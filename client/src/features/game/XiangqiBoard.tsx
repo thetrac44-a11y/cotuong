@@ -236,7 +236,7 @@ export function XiangqiBoard({
   );
 
   return (
-    <div className="w-full max-w-[460px] md:max-w-[560px] lg:max-w-none mx-auto lg:w-[min(100cqw,calc(100cqh*616/680),800px)] aspect-[616/680]">
+    <div className="w-full max-w-[460px] md:max-w-[592px] lg:max-w-none mx-auto lg:w-[min(100%,calc((100dvh-68px)*616/680),880px)] aspect-[616/680]">
       <div className="xiangqi-board-rim w-full h-full rounded-[10px] p-[5px] sm:p-[6px]">
         <div className="xiangqi-board-wood w-full h-full rounded-[6px] p-1 sm:p-1.5 border border-[#80623C]/45 flex items-center justify-center">
           <svg

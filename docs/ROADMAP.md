@@ -15,8 +15,9 @@
 flowchart LR
     M0["M0: Foundation & Tooling"] --> M1["M1: Pure Xiangqi Engine"]
     M1 --> M2["M2: Responsive Chessboard UI"]
-    M2 --> M3["M3: Auth & Profile"]
-    M3 --> M4["M4: Private Rooms & 1v1 Sync"]
+    M2 --> M3A["M3A: Backend Skeleton & DB"]
+    M3A --> M3B["M3B: Auth & Profile"]
+    M3B --> M4["M4: Private Rooms & 1v1 Sync"]
     M4 --> M5["M5: Clocks, Results & Elo"]
     M5 --> M6["M6: Reconnect Recovery"]
     M6 --> M7["M7: Matchmaking Queue"]
@@ -26,11 +27,12 @@ flowchart LR
 
 | Milestone | Focus | PRD Coverage | Why This Order? |
 |---|---|---|---|
-| **M0** ⭐ | Project Foundation & Vertical Skeleton | Infra setup | Verifies workspaces, strict TS, Vite, Express, Prisma/PostgreSQL, and Vitest before writing feature code. |
-| **M1** | Pure Xiangqi Game Engine | `FR-007` | Highest domain complexity; 100% unit-testable with zero UI or server distractions. |
-| **M2** | Interactive Responsive Chessboard UI | `FR-005`, `FR-006` (local), §9.2 | Proves the Vietnamese board looks crisp and plays smoothly on desktop & mobile early. |
-| **M3** | Authentication, DB Schema & Profile | `FR-001`–`004`, `BR-015` | Establishes real user IDs & JWT sessions **before** multiplayer so we never write throwaway guest code. |
-| **M4** | Private Rooms, 1v1 Move Sync, Resign & Draw | `FR-008`, `009`, `012`, `013`, `025`, `026` | Achieves the #1 MVP goal: two players on two devices completing a real server-validated match! |
+| **M0** | Project Foundation & Vertical Skeleton | Infra setup | Verifies workspaces, strict TS, Vite, and test tooling before writing feature code *(completed for `client` + `xiangqi-engine`; backend infra finalized in M3A)*. |
+| **M1** ✅ | Pure Xiangqi Game Engine (`M2.1`–`M2.4`) | `FR-007` | Completed (`71/71` tests PASS): pure zero-dependency TypeScript rules (`D1`–`D6`, `AR-1`–`AR-5`). |
+| **M2** ✅ | Interactive Responsive Chessboard UI (`M2.5`) | `FR-005`, `FR-006` (local), §9.2 | Completed (`7/7` Final Acceptance Audit PASS, `15/15` client tests): desktop/tablet/mobile Game Room, audio & local actions. |
+| **M3A** ⭐ | Backend Skeleton, Shared Contracts, Build Pipeline & Prisma DB | Infra, `DEC-15`, `P0.1`–`P0.4` | Establishes Node.js ESM production build, `@xiangqi-social/shared`, Docker PostgreSQL 16, Zod env validation, Prisma migrations & `/api/health` before Auth code. |
+| **M3B** | Authentication & Profile APIs + Client Integration | `FR-001`–`004`, `BR-015` | Establishes real user accounts, JWT + HttpOnly refresh sessions, `display_name`/`avatar_preset` profiles, and protected routes **before** multiplayer. |
+| **M4** | Private Rooms, 1v1 Move Sync, Resign & Draw | `FR-008`, `009`, `012`, `013`, `025`, `026` | Achieves the #1 MVP goal: two players on two devices completing a real server-validated match with atomic moves & full snapshot persistence. |
 | **M5** | Server Game Clock, Match Settlement & Elo | `FR-010`, `011`, `019`, `FR-020` (save) | Adds Ranked 10-min clocks, timeout endings, atomic match persistence, and Elo updates. |
 | **M6** | Disconnect Handling & Reconnect Recovery | `FR-018`, §8.2 | Makes matches resilient to mobile network drops and browser refreshes. |
 | **M7** | Matchmaking Queue (Ranked & Casual) | `FR-014` | Enables automatic opponent finding with expanding Elo windows. |
@@ -39,17 +41,17 @@ flowchart LR
 
 ---
 
-## 2. Recommended First Implementation Milestone
+## 2. Current Next Implementation Milestone
 
-> **Start with Milestone 0 (`M0`) — Project Foundation & Vertical Skeleton.**
+> **Next Milestone (Pending Authorization): Milestone 3A (`M3A`) — Backend Skeleton, Shared Contracts, Build Strategy & PostgreSQL Foundation.**
 >
-> **Why?** Currently the workspace has only documentation files. Setting up the 4 npm workspaces, TypeScript strict mode, database connection, and test runner as its own tiny milestone takes minimal effort and guarantees that when you begin **M1 (Xiangqi Engine)**, you can immediately run unit tests and typechecks without debugging configuration issues.
+> **Why?** Milestones **M1 (Xiangqi Engine `M2.1`–`M2.4`)** and **M2 (Responsive Game Room UI `M2.5`)** are complete and verified (`7/7` Final Acceptance Audit PASS). Separating **M3A** (NodeNext ESM build pipeline, `@xiangqi-social/shared`, Docker PostgreSQL 16, Zod env validation, Prisma schema + case-insensitive unique constraints, `/api/health`, production smoke test) from **M3B** (Auth & Profile APIs + Frontend integration) keeps each milestone small, cleanly verifiable, and safe before multiplayer (`M4`).
 
 ---
 
 ## 3. Detailed MVP Milestones (`M0` – `M9`)
 
-### Milestone 0 (M0): Project Foundation & Vertical Skeleton ⭐ *(First Implementation Milestone)*
+### Milestone 0 (M0): Project Foundation & Vertical Skeleton *(Completed for `client` + `xiangqi-engine`; Backend completed in M3A)*
 
 - **Goal:** Create the clean folder structure from [ARCHITECTURE.md](./ARCHITECTURE.md), verify TypeScript strict mode across all 4 workspaces, connect PostgreSQL via Prisma, and prove Frontend ↔ Backend communication works end-to-end.
 - **Dependencies to Approve Before Starting:**
@@ -117,43 +119,72 @@ flowchart LR
 
 ---
 
-### Milestone 3 (M3): Authentication, Database Schema & Basic Profile
+### Milestone 3A (M3A): Backend Skeleton, Shared Contracts, Build Strategy & PostgreSQL Foundation ⭐ *(Next Implementation Milestone — Awaiting Authorization)*
 
-- **Goal:** Set up real user accounts, secure JWT + HttpOnly Refresh Token sessions, protected routes, and basic player profiles so every downstream multiplayer feature obeys `BR-015`.
-- **PRD Coverage:** `FR-001` (Register), `FR-002` (Login), `FR-003` (Logout), `FR-004` (Basic Profile + W/L/D counters), `AC-001`–`AC-013`, `BR-015`.
-- **Dependencies to Approve Before Starting:** `argon2` (or `bcryptjs`), `jsonwebtoken` (plus `@types/jsonwebtoken`), `express-rate-limit`.
+- **Goal:** Establish a clean, production-runnable Node.js ESM backend foundation, shared contracts workspace, local PostgreSQL 16 Docker setup, Zod environment validation, initial Prisma schema + case-insensitive unique constraints, and verified health/smoke tests — **without** touching completed M2.1–M2.5 game logic.
+- **Architectural References:** [DEC-11](./DECISIONS.md#dec-11-database-schema-refinements), [DEC-12](./DECISIONS.md#dec-12-profile-editing--avatars-in-mvp), [DEC-15](./DECISIONS.md#dec-15-typescript--esm-build-strategy--local-environment-p01-p04), [ARCHITECTURE.md §§5.1–5.2, 7](./ARCHITECTURE.md).
+- **Dependencies to Approve Before Starting M3A:**
+  - `server` runtime: `express`, `cors`, `cookie-parser`, `dotenv`, `zod`, `@prisma/client`
+  - `packages/shared` runtime: `zod`
+  - `server` devDependencies: `prisma`, `tsx`, `@types/express`, `@types/cors`, `@types/cookie-parser`, `@types/node`
 - **Tasks:**
-  1. Write initial Prisma schema (`users`, `refresh_tokens`, `player_stats`) with case-insensitive unique constraints on `email` & `username`, and run first migration.
-  2. Implement `server/src/modules/auth/`:
-     - `POST /api/auth/register` (creates `users` + `player_stats` with `elo = 1000` in a transaction).
+  1. Update root `package.json` to add `"server"` to `"workspaces"` and standardized root scripts (`build:packages`, `build`, `dev:server`, `start:server`, `typecheck`, `test`, `db:up`, `db:down`, `db:migrate`, `db:migrate:deploy`, `db:generate`).
+  2. Configure NodeNext ESM build & package exports (`tsconfig.build.json` + `exports` → `./dist/index.js` & `./dist/index.d.ts`) for `packages/xiangqi-engine` *(packaging config only; zero changes to `src/` or `tests/`)* and scaffold `packages/shared` (`error-codes.ts`, `avatar-presets.ts`, `api-contracts.ts`, `socket-events.ts`, `config-defaults.ts`).
+  3. Add `docker-compose.yml` (`postgres:16-alpine` on `127.0.0.1:5432`, persistent volume, `pg_isready` healthcheck) and `.env.example` (plus update `.gitignore` for `**/.env*`, `!**/.env.example`).
+  4. Scaffold `server/` (`package.json`, `tsconfig.json`, `tsconfig.build.json`, `src/config/env.ts` Zod validator, `src/lib/prisma.ts`, `src/app.ts`, `src/server.ts` with `GET /api/health` and graceful `SIGTERM` shutdown).
+  5. Author initial Prisma schema (`users` with `username`, `display_name`, `email`, `password_hash`, `avatar_preset`, `avatar_url`; `refresh_tokens`; `player_stats`) and create initial migration via `--create-only` appending `users_email_lower_uidx`, `users_username_lower_uidx`, and `avatar_preset` `CHECK` constraint.
+  6. Write automated M3A tests covering Zod env validation, PostgreSQL case-insensitive/concurrent uniqueness, `/api/health`, and the plain-Node.js production smoke test.
+- **Independently Verifiable M3A Acceptance Criteria (`AC-M3A-01` – `AC-M3A-08`):**
+  - **`AC-M3A-01` (Shared Package Compilation & Imports):** `npm run build:packages` emits `dist/index.js` + `dist/index.d.ts` for both `@xiangqi-social/xiangqi-engine` and `@xiangqi-social/shared`; `server` and `client` import shared constants/schemas/types cleanly; `npm run typecheck` passes with `0` errors across all 4 workspaces; existing `71` engine tests and `15` client tests continue to pass.
+  - **`AC-M3A-02` (Backend Development Startup):** `npm run dev:server` boots via `tsx` without errors, logs only non-secret startup info, and serves `GET /api/health` (`200 OK`).
+  - **`AC-M3A-03` (PostgreSQL Docker Startup):** `docker compose up -d postgres` reaches `healthy` status on `127.0.0.1:5432` and preserves committed rows across `docker compose restart postgres`.
+  - **`AC-M3A-04` (Clean-Database Prisma Migration):** After `docker compose down -v && docker compose up -d postgres`, `npm run db:migrate:deploy` applies all migrations cleanly (`exit 0`) with zero manual SQL steps; `prisma validate` and `prisma generate` pass.
+  - **`AC-M3A-05` (Database Uniqueness & Preset Constraints):** Automated DB tests verify PostgreSQL rejects case-variant duplicate `email` (`users_email_lower_uidx`), rejects case-variant duplicate `username` (`users_username_lower_uidx`) while preserving original `username` casing, permits **exactly 1** row under concurrent `Promise.all` registrations for the same case-variant identity, and rejects invalid `avatar_preset` values.
+  - **`AC-M3A-06` (Environment Validation):** Automated unit tests verify `parseEnv()` accepts valid config and fails fast on missing `DATABASE_URL`/`JWT_ACCESS_SECRET`, secret length `< 32` or placeholder text, `CORS_ORIGIN=*`, `NODE_ENV=production` with `COOKIE_SECURE=false`, or `COOKIE_SAME_SITE=none` with `COOKIE_SECURE=false` — never printing raw secret values.
+  - **`AC-M3A-07` (Health Endpoint):** `GET /api/health` returns `200` `{ status: "ok", database: "connected", timestamp }` when DB is up, and `503` `{ status: "error", database: "disconnected" }` with zero stack traces or DB credentials when DB is unreachable.
+  - **`AC-M3A-08` (Production Build & Startup Smoke Test):** `npm run build` compiles all 4 workspaces in exact order (`xiangqi-engine` → `shared` → `server` → `client`) with `0` errors; launching `NODE_ENV=production node server/dist/server.js` directly with plain Node.js (no `tsx`, no workspace `.ts` loading) responds `200 OK` on `GET /api/health` and exits `0` cleanly on `SIGTERM`.
+
+---
+
+### Milestone 3B (M3B): Authentication, Profile APIs & Frontend Integration
+
+- **Goal:** Implement real user accounts, secure JWT + HttpOnly Refresh Token sessions, strict Profile API boundaries, protected routes, and wire `LoginPage`, `RegisterPage`, and `ProfilePage` to the live backend.
+- **PRD Coverage:** `FR-001` (Register), `FR-002` (Login), `FR-003` (Logout), `FR-004` (Profile + W/L/D counters), `AC-001`–`AC-013`, `BR-015`.
+- **Additional Dependencies to Approve Before Starting M3B:** `argon2` *(fallback `bcryptjs` if native Windows build fails)*, `jsonwebtoken`, `@types/jsonwebtoken`, `express-rate-limit`.
+- **Tasks:**
+  1. Implement `server/src/modules/auth/`:
+     - `POST /api/auth/register` (normalizes `email` via `trim().toLowerCase()`, preserves `username` casing, initializes `display_name = username` & `avatar_preset = 'red_general'`, creates `users` + `player_stats` with `elo = 1000` in a transaction, maps `P2002` on `users_email_lower_uidx` → `AUTH_002` and `users_username_lower_uidx` → `AUTH_003`).
      - `POST /api/auth/login` (generic `AUTH_001` on failure, sets HttpOnly Refresh cookie, returns 15m Access JWT).
-     - `POST /api/auth/refresh` (rotates refresh token) and `POST /api/auth/logout` (revokes refresh token).
-     - Auth rate limiting + `zod` request validation.
-  3. Implement `server/src/modules/profile/`: `GET /api/users/me`, `PATCH /api/users/me` (username + preset avatar), `GET /api/users/:userId`.
-  4. Implement frontend `AuthContext`, auto-refresh HTTP wrapper, `ProtectedRoute`, Vietnamese **Đăng nhập** (`UI-02`), **Đăng ký** (`UI-03`), **Trang chủ** (`UI-01`), and **Hồ sơ cá nhân** (`UI-06`) pages with preset avatar selector.
-  5. Write backend integration tests for register/login/refresh/logout/protected routes (`AC-001`–`AC-013`).
+     - `POST /api/auth/refresh` (rotates hashed refresh token) and `POST /api/auth/logout` (revokes refresh token & clears cookie).
+     - Auth rate limiting + `zod` validation (including `password` length `8..128`).
+  2. Implement `server/src/modules/profile/` enforcing strict Profile API boundaries ([DEC-12](./DECISIONS.md#dec-12-profile-editing--avatars-in-mvp)):
+     - `GET /api/users/me` (JWT required, full own profile + stats, no `passwordHash`).
+     - `PATCH /api/users/me` (JWT required, Zod `.strict()` allowing **only** `displayName` max 30 and validated `avatarPreset`; rejects `username`, `email`, `password`, `avatarUrl`, stats, or role fields with `400`).
+     - `GET /api/users/:username` (JWT required, case-insensitive lookup, public profile projection excluding `email`, `404 USER_001` if missing).
+  3. Implement frontend `services/api.ts` (in-memory Access JWT + `credentials: 'include'` auto-refresh), `AuthContext`, `ProtectedRoute`, and connect `LoginPage`, `RegisterPage` (add `maxLength={128}`), and `ProfilePage` (map `avatarPreset` ↔ `Avatar.tsx` presets).
+  4. Write backend integration tests for register/login/refresh/logout, concurrent duplicate registration (`AUTH_002`/`AUTH_003`), protected routes, and forbidden-field rejection on `PATCH /api/users/me` (`AC-001`–`AC-013`).
 - **Verification (Definition of Done):**
-  - All Auth & Profile API tests pass (including duplicate email rejection, invalid password rejection, expired token handling).
-  - Browser preview verifies full flow: Register → Lobby → View/Edit Profile → Refresh page (stays logged in) → Logout → Blocked from protected Lobby.
+  - All Auth & Profile API tests pass (including concurrent duplicate registration, wrong credentials `AUTH_001`, expired token `AUTH_004`, and forbidden-field rejection on `PATCH /api/users/me`).
+  - Browser preview verifies full flow: Register → Lobby → View/Edit `displayName` & `avatarPreset` → Refresh page (stays logged in) → Logout → Blocked from protected routes.
 
 ---
 
 ### Milestone 4 (M4): Private Rooms & Realtime 1v1 Multiplayer
 
-- **Goal:** Enable **two authenticated players in two separate browser sessions** to create/join a private room, confirm ready, play a full server-validated Xiangqi match in real time, resign, or agree to a draw.
+- **Goal:** Enable **two authenticated players in two separate browser sessions** to create/join a private room, confirm ready, play a full server-validated Xiangqi match in real time with atomic move persistence and full snapshot storage, resign, or agree to a draw.
 - **PRD Coverage:** `FR-006` (full server flow), `FR-008`, `FR-009`, `FR-012`, `FR-013`, `FR-025` (Draw Offer), `FR-026` (Resign), `AC-014`–`AC-018`, `AC-024`–`AC-027`.
 - **Tasks:**
-  1. Add `rooms`, `games`, and `game_moves` models to Prisma schema and run migration.
+  1. Add `rooms`, `games` (with `move_count`, `pending_draw_offer_by`, `current_snapshot` JSONB, dual counters), and `game_moves` (`UNIQUE(game_id, move_number)`, `state_after_move` JSONB) models to Prisma schema and run migration (preserving `users` functional unique indexes). Implement Vietnamese `notation.ts` in `packages/xiangqi-engine` for `game_moves.notation`.
   2. Implement Socket.IO JWT handshake middleware (`socket.data.userId`) and room membership authorization guard.
   3. Implement `server/src/modules/rooms/`:
      - `room:create` (CSPRNG 6-char code, host color, Casual time control option, 15-min TTL expiration timer).
      - `room:join` (validate exists, not full `ROOM_002`, not expired `ROOM_003`, guest ≠ host).
      - `room:ready`, `room:leave`, transition to `game:start` when both ready.
   4. Implement `server/src/modules/game/` (`ActiveGameManager`):
-     - Authoritative `game:move` with `expectedMoveNumber` idempotency, turn check (`GAME_001`), `xiangqi-engine` validation (`GAME_002`), DB move persistence, and `game:state` broadcast.
-     - `game:resign`, `game:draw-offer`, `game:draw-response`.
-  5. Build Lobby Private Room UI (`Tạo phòng riêng`, `Vào phòng bằng mã`, room waiting screen with copyable Room Code & Ready toggle) and wire the Game Room chessboard to Socket.IO (`game:start`, `game:state`, `game:move-rejected`, `game:result`).
-  6. Write realtime tests verifying turn enforcement, illegal move rejection, outsider spoofing rejection, duplicate move idempotency, room full/expired errors, resign, and mutual draw.
+     - Authoritative 8-step atomic `game:move` transaction ([DEC-04](./DECISIONS.md#dec-04-server-authoritative-game-loop--idempotency)): authorization → `expectedMoveNumber` idempotency → engine validation → `game_moves` insert → full `GameStateSnapshot` persistence → guarded `games` update → commit → post-commit broadcast (`game:move-accepted`, `game:state`, `game:result`).
+     - `game:resign`, `game:draw-offer` (persisting `pending_draw_offer_by`), `game:draw-response`.
+  5. Build Lobby Private Room UI (`Tạo phòng riêng`, 6-character room code validation aligned with `DEC-07`, room waiting screen with copyable Room Code & Ready toggle) and wire the Game Room chessboard to Socket.IO (`game:start`, `game:state`, `game:move-rejected`, `game:result`).
+  6. Write realtime tests verifying turn enforcement, illegal move rejection, outsider spoofing rejection, duplicate move idempotency, transaction rollback safety, room full/expired errors, resign, and mutual draw.
 - **Verification (Definition of Done):**
   - Automated Socket.IO integration tests pass.
   - Manual two-browser-window test: User A creates room → User B joins by code → both Ready → play moves back and forth (Red & Black views oriented properly) → illegal move rejected cleanly → checkmate/resign/draw shows official result modal (`UI-09`).

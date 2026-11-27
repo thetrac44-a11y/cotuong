@@ -1,38 +1,51 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CONFIG_DEFAULTS } from '@xiangqi-social/shared';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { StateNotice } from '../../components/ui/StateNotice';
 import { vi } from '../../locales/vi';
+import { useAuth } from './AuthContext';
+import { submitLoginForm } from './authFormControllers';
+import type { LoginFieldErrors } from './authValidation';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { user, isAuthenticated, isInitializing, isSubmitting, error: authError, login, logout, clearError } =
+    useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [status, setStatus] = useState<'idle' | 'error' | 'success'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loginJustSucceeded, setLoginJustSucceeded] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const isFormDisabled = isInitializing || isSubmitting;
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setFormError(null);
+    setFieldErrors({});
+    clearError();
 
-    if (!email.trim() || !email.includes('@') || password.length < 8) {
-      setStatus('error');
-      setErrorMessage(
-        'Thông tin đăng nhập chưa hợp lệ (AUTH_001). Nhập email đúng định dạng và mật khẩu tối thiểu 8 ký tự.'
-      );
+    const outcome = await submitLoginForm({
+      email,
+      password,
+      isBusy: isFormDisabled,
+      onLogin: login,
+    });
+
+    if (outcome.ok) {
+      setPassword('');
+      setLoginJustSucceeded(true);
       return;
     }
 
-    setStatus('success');
-    setErrorMessage('');
+    setFieldErrors(outcome.fieldErrors);
+    setFormError(outcome.formError);
   };
 
-  const fillDemoAccount = () => {
-    setEmail('hoanganh@xiangqisocial.vn');
-    setPassword('MatKhauMau123');
-    setStatus('idle');
-    setErrorMessage('');
-  };
+  const visibleError = formError ?? (!isAuthenticated && authError ? authError.message : null);
 
   return (
     <div className="mx-auto max-w-sm py-6 sm:py-10 space-y-6">
@@ -51,56 +64,94 @@ export function LoginPage() {
         </p>
       </div>
 
-      {status === 'error' && (
-        <StateNotice tone="error" title="Đăng nhập chưa thành công" description={errorMessage} />
+      {isInitializing && (
+        <StateNotice
+          tone="loading"
+          title="Đang khôi phục phiên đăng nhập..."
+          description="Hệ thống đang kiểm tra phiên hiện tại."
+        />
       )}
 
-      {status === 'success' && (
+      {visibleError && (
+        <StateNotice
+          tone="error"
+          title="Đăng nhập chưa thành công"
+          description={visibleError}
+        />
+      )}
+
+      {isAuthenticated && user ? (
         <StateNotice
           tone="success"
-          title="Đăng nhập mô phỏng thành công"
-          description="Chưa kết nối backend ở Milestone 1."
+          title={loginJustSucceeded ? 'Đăng nhập thành công' : 'Bạn đang đăng nhập'}
+          description={`Tài khoản: ${user.displayName} (@${user.username}) · Elo ${user.playerStats.elo}`}
           action={
-            <Button size="sm" onClick={() => navigate('/lobby')}>
-              Vào Sảnh chơi
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" onClick={() => navigate('/lobby')}>
+                Vào Sảnh chơi
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setLoginJustSucceeded(false);
+                  void logout();
+                }}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? 'Đang xử lý...' : vi.nav.logout}
+              </Button>
+            </div>
           }
         />
-      )}
+      ) : (
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+          <Input
+            id="login-email"
+            label="Email"
+            type="email"
+            placeholder="vi-du@xiangqisocial.vn"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+            error={fieldErrors.email}
+            autoComplete="email"
+            disabled={isFormDisabled}
+            required
+          />
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Input
-          label="Email"
-          type="email"
-          placeholder="vi-du@xiangqisocial.vn"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-        />
+          <Input
+            id="login-password"
+            label="Mật khẩu"
+            type="password"
+            placeholder="Nhập mật khẩu của bạn"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (fieldErrors.password) {
+                setFieldErrors((prev) => ({ ...prev, password: undefined }));
+              }
+            }}
+            error={fieldErrors.password}
+            autoComplete="current-password"
+            maxLength={CONFIG_DEFAULTS.PASSWORD_MAX_LENGTH}
+            disabled={isFormDisabled}
+            required
+          />
 
-        <Input
-          label="Mật khẩu"
-          type="password"
-          placeholder="Tối thiểu 8 ký tự"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-        />
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={fillDemoAccount}
-            className="text-xs font-medium text-[#A67C3D] hover:underline cursor-pointer"
+          <Button
+            type="submit"
+            fullWidth
+            size="lg"
+            disabled={isFormDisabled}
+            aria-busy={isSubmitting}
           >
-            Điền dữ liệu mẫu
-          </button>
-        </div>
-
-        <Button type="submit" fullWidth size="lg">
-          Đăng nhập
-        </Button>
-      </form>
+            {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          </Button>
+        </form>
+      )}
 
       <p className="border-t border-[#76583A]/15 pt-4 text-center text-xs sm:text-sm text-[#756654]">
         Chưa có tài khoản?{' '}

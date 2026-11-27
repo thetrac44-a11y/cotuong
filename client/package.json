@@ -8,9 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/sound-manager.test.ts"
+    "test": "node --test tests/sound-manager.test.ts tests/game-room-m25.test.ts tests/shared-import.test.ts tests/api-client.test.ts tests/auth-state.test.ts tests/auth-ui.test.ts"
   },
   "dependencies": {
+    "@xiangqi-social/shared": "*",
     "@xiangqi-social/xiangqi-engine": "*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

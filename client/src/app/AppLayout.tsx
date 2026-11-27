@@ -8,7 +8,7 @@ export function AppLayout() {
   // Dedicated, immersive traditional Chinese chess game arena (no website sidebar or nav)
   if (isGameRoom) {
     return (
-      <div className="relative min-h-dvh lg:h-dvh lg:overflow-hidden w-full bg-[#171512] text-[#F2EBDD] flex flex-col overflow-x-clip">
+      <div className="relative min-h-dvh w-full bg-[#171512] text-[#F2EBDD] flex flex-col overflow-x-clip">
         {/* Subdued traditional shan-shui bamboo & mountain landscape background */}
         <div
           aria-hidden="true"
@@ -21,7 +21,7 @@ export function AppLayout() {
           className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#171512]/66 via-[#171512]/50 to-[#171512]/74"
         />
 
-        <main className="relative z-10 flex-1 w-full max-w-[1680px] mx-auto px-3.5 sm:px-6 lg:px-6 xl:px-10 py-2.5 lg:py-2.5 flex flex-col lg:min-h-0 lg:overflow-hidden">
+        <main className="relative z-10 flex-1 w-full max-w-[1260px] 2xl:max-w-[1480px] mx-auto px-3.5 sm:px-6 lg:px-6 xl:px-8 py-2.5 flex flex-col">
           <Outlet />
         </main>
       </div>

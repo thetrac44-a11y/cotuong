@@ -5,10 +5,28 @@ import {
   MOVE_TOUCHDOWN_SOUND_DELAY_MS,
 } from './soundConfig.ts';
 
+export type BoardInteractionOutcome =
+  | 'selected'
+  | 'deselected'
+  | 'moved'
+  | 'invalid'
+  | 'ignored';
+
 export interface SoundSyncTracker {
   lastMoveSequenceKey: string | null;
   lastCheckSequenceKey: string | null;
   lastEndKey: string | null;
+}
+
+/**
+ * Pure planner for immediate board click interaction sounds.
+ * Per M2.5 acceptance rules, invalid moves trigger NO animation and NO sound.
+ */
+export function planInteractionSound(outcome: BoardInteractionOutcome): 'select' | null {
+  if (outcome === 'selected') {
+    return 'select';
+  }
+  return null;
 }
 
 export type PlannedSoundAction =
@@ -112,10 +130,11 @@ export function planGameStateSounds(
     }
   }
 
-  // 3. Decisive game end (checkmate / stalemate / resignation) — separate short ending sound, never paired with check
+  // 3. Decisive game end (checkmate / stalemate / perpetual-check loss / resignation) — separate ending sound, never paired with check
   const isDecisiveEnd =
     (gameState.status === 'CHECKMATE' ||
       gameState.status === 'STALEMATE' ||
+      gameState.status === 'PERPETUAL_CHECK_LOSS' ||
       gameState.status === 'RESIGNED') &&
     gameState.winner !== null;
 

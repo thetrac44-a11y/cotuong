@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { GameSoundControl } from '../audio';
+import { isMatchFinished } from './gameRoomState';
 import type { GameStatus, PieceColor } from './types';
 
 interface GameRoomHeaderProps {
@@ -19,11 +20,7 @@ export function GameRoomHeader({
   onResetGame,
 }: GameRoomHeaderProps) {
   const isCheck = status === 'CHECK';
-  const isFinished =
-    status === 'CHECKMATE' ||
-    status === 'STALEMATE' ||
-    status === 'RESIGNED' ||
-    status === 'DRAW';
+  const isFinished = isMatchFinished(status);
 
   return (
     <header className="w-full shrink-0 flex items-center justify-between gap-3 h-8 text-xs sm:text-[13px] text-[#C8B9A6]">
@@ -49,13 +46,13 @@ export function GameRoomHeader({
 
         {!isFinished && !isCheck && (
           <>
-            <span className="hidden sm:inline text-[#D1C3B1] whitespace-nowrap">
+            <span className="text-[#D1C3B1] whitespace-nowrap">
               Lượt{' '}
               <span className={currentPlayer === 'RED' ? 'text-[#E37367] font-medium' : 'text-[#F2EBDD] font-medium'}>
                 {currentPlayer === 'RED' ? 'Đỏ' : 'Đen'}
               </span>
             </span>
-            <span className="hidden sm:inline text-[#8B7D6D]" aria-hidden="true">
+            <span className="text-[#8B7D6D]" aria-hidden="true">
               ·
             </span>
           </>

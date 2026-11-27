@@ -14,6 +14,7 @@ import {
 import {
   createInitialSoundSyncTracker,
   planGameStateSounds,
+  planInteractionSound,
 } from '../src/features/audio/soundEventPlanner.ts';
 import { SoundManager, type StorageLike } from '../src/features/audio/SoundManager.ts';
 
@@ -276,5 +277,59 @@ describe('Check & Checkmate Event Logic — All 6 Required Scenarios', () => {
       p3.actions.map((a) => a.type),
       ['capture', 'check']
     );
+  });
+
+  it('5) invalid moves trigger NO interaction or state sound (M2.5) and PERPETUAL_CHECK_LOSS plays decisive end sound once without duplicate check', () => {
+    assert.equal(planInteractionSound('invalid'), null);
+    assert.equal(planInteractionSound('deselected'), null);
+    assert.equal(planInteractionSound('ignored'), null);
+    assert.equal(planInteractionSound('moved'), null);
+    assert.equal(planInteractionSound('selected'), 'select');
+
+    // Build a real PERPETUAL_CHECK_LOSS state via the engine
+    const board = createBoardFromPieces([
+      { ...makePiece('bg', 'BLACK', 'GENERAL'), row: 0, col: 4 },
+      { ...makePiece('rr', 'RED', 'CHARIOT'), row: 5, col: 0 },
+      { ...makePiece('rg', 'RED', 'GENERAL'), row: 9, col: 3 },
+    ]);
+    let state = createGameStateFromBoard(board, 'RED');
+    const setup = applyMove(state, { row: 5, col: 0 }, { row: 5, col: 4 });
+    assert.equal(setup.ok, true);
+    if (!setup.ok) return;
+    state = setup.state;
+
+    const loop = [
+      [{ row: 0, col: 4 }, { row: 0, col: 5 }],
+      [{ row: 5, col: 4 }, { row: 5, col: 5 }],
+      [{ row: 0, col: 5 }, { row: 0, col: 4 }],
+      [{ row: 5, col: 5 }, { row: 5, col: 4 }],
+    ] as const;
+
+    let tracker = createInitialSoundSyncTracker(state.lastMove);
+    for (let repeat = 0; repeat < 3; repeat += 1) {
+      for (const [from, to] of loop) {
+        const step = applyMove(state, from, to);
+        assert.equal(step.ok, true);
+        if (!step.ok) return;
+        state = step.state;
+        const plan = planGameStateSounds(state, tracker, 'RED', false);
+        tracker = plan.nextTracker;
+
+        if (state.status === 'PERPETUAL_CHECK_LOSS') {
+          assert.deepEqual(
+            plan.actions.map((a) => a.type),
+            ['move', 'checkmate']
+          );
+          assert.equal(plan.actions.some((a) => a.type === 'check'), false);
+          const endAction = plan.actions[1];
+          assert.ok(endAction && endAction.type === 'checkmate');
+          assert.equal(endAction.outcome, 'lose'); // Red lost by perpetual check
+          // Re-render produces zero duplicate sounds
+          assert.deepEqual(planGameStateSounds(state, tracker, 'RED', false).actions, []);
+        }
+      }
+    }
+
+    assert.equal(state.status, 'PERPETUAL_CHECK_LOSS');
   });
 });

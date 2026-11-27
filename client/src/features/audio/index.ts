@@ -12,9 +12,11 @@ export {
   createInitialSoundSyncTracker,
   getMoveSequenceKey,
   planGameStateSounds,
+  planInteractionSound,
+  type BoardInteractionOutcome,
   type PlannedSoundAction,
   type SoundPlanResult,
   type SoundSyncTracker,
 } from './soundEventPlanner';
 export { SoundManager, soundManager, type SoundSettings } from './SoundManager';
-export { useGameSoundSync, type BoardInteractionOutcome } from './useGameSoundSync';
+export { useGameSoundSync } from './useGameSoundSync';

@@ -12,6 +12,7 @@ export const vi = {
     profile: 'Hồ sơ',
     login: 'Đăng nhập',
     register: 'Đăng ký',
+    logout: 'Đăng xuất',
   },
   common: {
     ranked: 'Xếp hạng',
@@ -26,7 +27,6 @@ export const vi = {
   game: {
     title: 'Phòng đấu mẫu',
     roomCodeLabel: 'Mã phòng',
-    moveHistory: 'Lịch sử nước đi',
     voiceTitle: 'Trò chuyện giọng nói',
     voicePlaceholderNote: 'Voice chat chưa kết nối — nút điều khiển mô phỏng giao diện',
     micEnable: 'Bật micro',
